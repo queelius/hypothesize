@@ -53,11 +53,24 @@ Tests without stored estimates (like \code{lrt} or \code{fisher_combined_test})
 cannot produce confidence intervals directly.
 }
 
+\section{Adjusted Tests}{
+
+For a test returned by \code{\link[=adjust_pval]{adjust_pval()}}, \code{confint()} gives the interval of the
+original test. It is \strong{not} adjusted for multiple testing, so it can exclude
+the null value even when the adjusted p-value is not significant. For a
+Bonferroni adjustment over \code{n} tests, the interval that matches the adjusted
+p-value at level \code{alpha} is \code{confint(x, level = 1 - alpha / n)}.
+}
+
 \examples{
 # Wald test stores estimate and SE, so CI is available
 w <- wald_test(estimate = 2.5, se = 0.8)
 confint(w)              # 95\% CI
 confint(w, level = 0.99) # 99\% CI
+
+# After a Bonferroni adjustment over 10 tests, widen the interval to match
+w_adj <- adjust_pval(w, method = "bonferroni", n = 10)
+confint(w_adj, level = 1 - 0.05 / 10)
 
 # The duality: 2.5 is in the CI, and testing H0: theta = 2.5
 # would give p = 1 (not rejected)

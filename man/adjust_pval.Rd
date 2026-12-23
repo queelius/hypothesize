@@ -42,7 +42,8 @@ adjust p-values to control error rates across the family of tests.
 This function demonstrates the \strong{higher-order function} pattern: it takes
 a hypothesis test as input and returns a transformed hypothesis test as
 output. The adjusted test retains all original properties but with a
-corrected p-value.
+corrected p-value. In particular \code{\link[=confint]{confint()}} still gives the interval of the
+original, unadjusted test.
 }
 \section{Available Methods}{
 

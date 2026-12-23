@@ -264,8 +264,17 @@ test_that("fisher_combine stores component p-values", {
 })
 
 test_that("fisher_combine validates p-values", {
-  expect_error(fisher_combine(0.5, -0.1), "P-values must be in \\(0, 1\\]")
-  expect_error(fisher_combine(0.5, 1.5), "P-values must be in \\(0, 1\\]")
+  expect_error(fisher_combine(0.5, -0.1))
+  expect_error(fisher_combine(0.5, 1.5))
+})
+
+test_that("fisher_combine accepts a test whose p-value underflows to zero", {
+  overwhelming <- wald_test(estimate = 50, se = 1)
+  expect_equal(pval(overwhelming), 0)
+
+  result <- fisher_combine(overwhelming, 0.5)
+  expect_equal(pval(result), 0)
+  expect_equal(test_stat(result), Inf)
 })
 
 test_that("fisher_combine has correct class", {
@@ -730,6 +739,19 @@ test_that("confidence_set stores metadata", {
   expect_true(length(cs$set) > 0)
 })
 
+test_that("invert_test warns when the grid cuts off the confidence set", {
+  # The 95% interval is (0.93, 4.07)
+  invert_on <- function(from, to) {
+    invert_test(
+      function(theta) wald_test(estimate = 2.5, se = 0.8, null_value = theta),
+      grid = seq(from, to, by = 0.01)
+    )
+  }
+  expect_warning(invert_on(1, 5))
+  expect_warning(invert_on(0, 4))
+  expect_no_warning(invert_on(0, 5))
+})
+
 test_that("lower and upper accessors work", {
   cs <- invert_test(
     test_fn = function(theta) wald_test(estimate = 5, se = 1, null_value = theta),
@@ -856,6 +878,22 @@ test_that("z_test rejects non-positive sigma", {
 test_that("wald_test rejects non-positive se", {
   expect_error(wald_test(estimate = 1, se = 0), "positive")
   expect_error(wald_test(estimate = 1, se = -0.5), "positive")
+})
+
+test_that("multivariate tests reject an indefinite matrix", {
+  # Eigenvalues 3 and -1. The statistic would be -2 for (1, -1), 2/3 for (1, 1)
+  M <- matrix(c(1, 2, 2, 1), 2, 2)
+  for (x in list(c(1, -1), c(1, 1))) {
+    expect_error(wald_test(estimate = x, vcov = M))
+    expect_error(score_test(score = x, fisher_info = M))
+  }
+})
+
+test_that("multivariate tests do not depend on the units of the parameters", {
+  # A failure rate near 1e-9 per hour next to a shape near 1. Each z-score is 2.
+  se <- c(1e-10, 0.1)
+  expect_equal(test_stat(wald_test(estimate = 2 * se, vcov = diag(se^2))), 8)
+  expect_equal(test_stat(score_test(score = 2 / se, fisher_info = diag(1 / se^2))), 8)
 })
 
 test_that("wald_test rejects singular vcov", {
