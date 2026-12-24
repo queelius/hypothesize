@@ -18,7 +18,7 @@ the fundamental duality between hypothesis tests and confidence intervals."><!--
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">hypothesize</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.11.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.0.1</span>
       </span>
     </div>
 
@@ -33,7 +33,7 @@ the fundamental duality between hypothesis tests and confidence intervals."><!--
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/boolean-algebra.html">Boolean Algebra of Hypothesis Tests</a>
+      <a href="../articles/boolean-algebra.html">Combining Tests with AND, OR and NOT</a>
     </li>
     <li>
       <a href="../articles/introduction.html">Introduction to hypothesize</a>
@@ -121,6 +121,16 @@ those values of \(\theta_0\) that would <strong>not</strong> be rejected.</p>
 </ul><p>Tests without stored estimates (like <code>lrt</code> or <code>fisher_combined_test</code>)
 cannot produce confidence intervals directly.</p>
     </div>
+    <div id="adjusted-tests">
+    <h2>Adjusted Tests</h2>
+
+
+<p>For a test returned by <code><a href="adjust_pval.html">adjust_pval()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> gives the interval of the
+original test. It is <strong>not</strong> adjusted for multiple testing, so it can exclude
+the null value even when the adjusted p-value is not significant. For a
+Bonferroni adjustment over <code>n</code> tests, the interval that matches the adjusted
+p-value at level <code>alpha</code> is <code>confint(x, level = 1 - alpha / n)</code>.</p>
+    </div>
 
     <div id="ref-examples">
     <h2>Examples</h2>
@@ -132,6 +142,12 @@ cannot produce confidence intervals directly.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">w</span>, level <span class="op">=</span> <span class="fl">0.99</span><span class="op">)</span> <span class="co"># 99% CI</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     lower     upper </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.4393366 4.5606634 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># After a Bonferroni adjustment over 10 tests, widen the interval to match</span></span></span>
+<span class="r-in"><span><span class="va">w_adj</span> <span class="op">&lt;-</span> <span class="fu"><a href="adjust_pval.html">adjust_pval</a></span><span class="op">(</span><span class="va">w</span>, method <span class="op">=</span> <span class="st">"bonferroni"</span>, n <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">w_adj</span>, level <span class="op">=</span> <span class="fl">1</span> <span class="op">-</span> <span class="fl">0.05</span> <span class="op">/</span> <span class="fl">10</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    lower    upper </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.254373 4.745627 </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The duality: 2.5 is in the CI, and testing H0: theta = 2.5</span></span></span>
 <span class="r-in"><span><span class="co"># would give p = 1 (not rejected)</span></span></span>

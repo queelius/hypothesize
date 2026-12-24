@@ -33,7 +33,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="index.html">hypothesize</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.11.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.0.1</span>
       </span>
     </div>
 
@@ -50,7 +50,7 @@
   </a>
   <ul class="dropdown-menu" role="menu">
 <li>
-      <a href="articles/boolean-algebra.html">Boolean Algebra of Hypothesis Tests</a>
+      <a href="articles/boolean-algebra.html">Combining Tests with AND, OR and NOT</a>
     </li>
     <li>
       <a href="articles/introduction.html">Introduction to hypothesize</a>
@@ -108,7 +108,9 @@
 </h2>
 <p>Every hypothesis test implements the same generic methods:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Create a Wald test</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/queelius/hypothesize" class="external-link">hypothesize</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Create a Wald test</span></span>
 <span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/wald_test.html">wald_test</a></span><span class="op">(</span>estimate <span class="op">=</span> <span class="fl">2.5</span>, se <span class="op">=</span> <span class="fl">0.8</span>, null_value <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/pval.html">pval</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span>                    <span class="co"># p-value</span></span>

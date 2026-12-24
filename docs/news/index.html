@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">hypothesize</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.11.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.0.1</span>
       </span>
     </div>
 
@@ -32,7 +32,7 @@
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/boolean-algebra.html">Boolean Algebra of Hypothesis Tests</a>
+      <a href="../articles/boolean-algebra.html">Combining Tests with AND, OR and NOT</a>
     </li>
     <li>
       <a href="../articles/introduction.html">Introduction to hypothesize</a>
@@ -60,6 +60,55 @@
       <small>Source: <a href="https://github.com/queelius/hypothesize/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="page-header" data-toc-text="1.0.1" id="hypothesize-101">hypothesize 1.0.1<a class="anchor" aria-label="anchor" href="#hypothesize-101"></a></h2>
+<div class="section level3">
+<h3 id="corrections-please-check-past-results-1-0-1">Corrections: please check past results<a class="anchor" aria-label="anchor" href="#corrections-please-check-past-results-1-0-1"></a></h3>
+<ul><li>
+<strong>Bioequivalence.</strong> The “Boolean Algebra” vignette recommended an intersection of two two-sided <code><a href="../reference/wald_test.html">wald_test()</a></code>s to show equivalence. That recipe is wrong. It also rejects when the effect is far outside the limits, so it can declare very different drugs equivalent: with limits 0.8 and 1.25 and a standard error of 0.08, an estimate of 1.5 gave p = 0.002 where the correct value is 0.999. The vignette and <code><a href="../reference/intersection_test.html">?intersection_test</a></code> now show two one-sided tests. The code of <code><a href="../reference/intersection_test.html">intersection_test()</a></code> was correct and has not changed. <strong>If you followed the old recipe, repeat the analysis.</strong>
+</li>
+<li>
+<strong><code><a href="../reference/complement_test.html">complement_test()</a></code> is not an equivalence test</strong>, as its documentation claimed. A small <code>1 - p</code> does not show that a parameter is close to the null value. If you used it that way, repeat the analysis with two one-sided tests.</li>
+<li>
+<strong>The combinators do not form a Boolean algebra</strong>, as the documentation claimed. De Morgan’s laws hold, but a test and its complement can both fail to reject. The documentation now also says plainly that <code><a href="../reference/union_test.html">union_test()</a></code> does not control the error rate unless you adjust the component tests first.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-1-0-1">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-0-1"></a></h3>
+<ul><li>
+<code><a href="../reference/invert_test.html">invert_test()</a></code> now warns when the confidence set reaches the edge of the grid. Before, <code><a href="../reference/lower.html">lower()</a></code> and <code><a href="../reference/upper.html">upper()</a></code> silently returned the edge of the grid as if it were a confidence limit. If a limit you reported equals the first or last value of your grid, recompute it with a wider grid.</li>
+<li>Printing a confidence set now lists its separate pieces when it has gaps, and no longer says that all null values were rejected when only the grid values were.</li>
+<li>
+<code><a href="../reference/wald_test.html">wald_test()</a></code> and <code><a href="../reference/score_test.html">score_test()</a></code> now reject a <code>vcov</code> or <code>fisher_info</code> matrix that is not positive definite. Before, an indefinite matrix gave a meaningless and sometimes negative statistic. If your matrix may have a negative eigenvalue, recompute. Results for positive-definite matrices are the same up to rounding.</li>
+<li>
+<code><a href="../reference/wald_test.html">wald_test()</a></code> and <code><a href="../reference/score_test.html">score_test()</a></code> no longer call a positive-definite matrix singular because its parameters have very different scales, such as a failure rate next to a shape parameter.</li>
+<li>
+<code><a href="../reference/wald_test.html">wald_test()</a></code> and <code><a href="../reference/score_test.html">score_test()</a></code> now reject a matrix that is not symmetric. Before, the lower triangle was not checked, so a mistake in building the matrix gave a statistic without a warning. Differences from rounding are still accepted.</li>
+<li>
+<code><a href="../reference/fisher_combine.html">fisher_combine()</a></code> accepts a p-value of 0, which very significant tests produce by underflow. It used to stop with an error.</li>
+<li>The documentation of <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code><a href="../reference/adjust_pval.html">adjust_pval()</a></code> now says that the interval of an adjusted test is not itself adjusted for multiple testing.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="page-header" data-toc-text="1.0.0" id="hypothesize-100">hypothesize 1.0.0<small>2026-03-16</small><a class="anchor" aria-label="anchor" href="#hypothesize-100"></a></h2>
+<div class="section level3">
+<h3 id="improvements-since-1-0-0">Improvements since 0.11.0<a class="anchor" aria-label="anchor" href="#improvements-since-1-0-0"></a></h3>
+<ul><li>
+<code><a href="../reference/lrt.html">lrt()</a></code> now accepts standard R <code>logLik</code> objects (from <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">stats::logLik()</a></code>), deriving degrees of freedom automatically from their <code>df</code> attributes.</li>
+<li>
+<code><a href="../reference/confint.hypothesis_test.html">confint.z_test()</a></code> now returns one-sided confidence bounds for one-sided tests (<code>alternative = "less"</code> or <code>"greater"</code>).</li>
+<li>
+<code><a href="../reference/adjust_pval.html">adjust_pval()</a></code> preserves all original test fields (estimate, se, etc.), so <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> works on adjusted tests.</li>
+<li>
+<code><a href="../reference/union_test.html">union_test()</a></code> computes <code>min(p)</code> directly instead of via De Morgan chain, avoiding floating-point cancellation at extreme p-values.</li>
+<li>
+<code><a href="../reference/intersection_test.html">intersection_test()</a></code> and <code><a href="../reference/union_test.html">union_test()</a></code> use <code>NA</code> for <code>stat</code> and <code>dof</code> (these operations have no natural test statistic).</li>
+<li>Input validation on all primitive constructors: <code><a href="../reference/z_test.html">z_test()</a></code> rejects empty data and non-positive sigma; <code><a href="../reference/wald_test.html">wald_test()</a></code> rejects zero/negative se and singular vcov; <code><a href="../reference/score_test.html">score_test()</a></code> rejects zero/negative fisher_info; <code><a href="../reference/lrt.html">lrt()</a></code> validates positive dof and warns on negative LRT statistics.</li>
+<li>All <code><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply()</a></code> replaced with <code><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply()</a></code> for type safety.</li>
+<li>All examples use <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> for reproducibility.</li>
+<li>R source is ASCII-only.</li>
+<li>227 tests, 100% line coverage.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="page-header" data-toc-text="0.11.0" id="hypothesize-0110">hypothesize 0.11.0<small>2026-02-28</small><a class="anchor" aria-label="anchor" href="#hypothesize-0110"></a></h2>
 <div class="section level3">

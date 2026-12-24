@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="index.html">hypothesize</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.11.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.0.1</span>
       </span>
     </div>
 
@@ -32,7 +32,7 @@
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="articles/boolean-algebra.html">Boolean Algebra of Hypothesis Tests</a>
+      <a href="articles/boolean-algebra.html">Combining Tests with AND, OR and NOT</a>
     </li>
     <li>
       <a href="articles/introduction.html">Introduction to hypothesize</a>
@@ -78,11 +78,11 @@
 <code class="sourceCode R"><span><span class="co"># Generate documentation from roxygen2 comments</span></span>
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/document.html" class="external-link">document</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Run tests (83 tests covering all functions)</span></span>
+<span><span class="co"># Run tests</span></span>
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/test.html" class="external-link">test</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Run tests with coverage</span></span>
-<span><span class="fu">covr</span><span class="fu">::</span><span class="fu"><a href="http://covr.r-lib.org/reference/package_coverage.html" class="external-link">package_coverage</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu">covr</span><span class="fu">::</span><span class="fu"><a href="https://covr.r-lib.org/reference/package_coverage.html" class="external-link">package_coverage</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Check package (R CMD check)</span></span>
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/check.html" class="external-link">check</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -102,8 +102,13 @@
        ├── z_test (simplest primitive)
        ├── wald_test (general parameters)
        ├── lrt (model comparison)
+       ├── score_test (null model only)
        ├── fisher_combined_test (from fisher_combine)
-       └── adjusted_test (from adjust_pval)</code></pre>
+       ├── intersection_test, union_test (max p, min p)
+       ├── complemented_test (from complement_test)
+       └── adjusted_test (from adjust_pval)
+
+confidence_set (from invert_test; accessors lower(), upper())</code></pre>
 </div>
 <div class="section level3">
 <h3 id="generic-methods-the-api">Generic Methods (the API)<a class="anchor" aria-label="anchor" href="#generic-methods-the-api"></a></h3>
@@ -127,16 +132,42 @@
 </tr><tr class="even"><td><code><a href="reference/lrt.html">lrt()</a></code></td>
 <td>Compare nested models</td>
 <td>Primitive</td>
-</tr><tr class="odd"><td><code><a href="reference/fisher_combine.html">fisher_combine()</a></code></td>
-<td>Combine p-values</td>
+</tr><tr class="odd"><td><code><a href="reference/score_test.html">score_test()</a></code></td>
+<td>Test using the null model only</td>
+<td>Primitive</td>
+</tr><tr class="even"><td><code><a href="reference/fisher_combine.html">fisher_combine()</a></code></td>
+<td>Combine independent p-values</td>
 <td>Closure property</td>
+</tr><tr class="odd"><td><code><a href="reference/intersection_test.html">intersection_test()</a></code></td>
+<td>Reject if all reject (max p, a valid test)</td>
+<td>Closure property</td>
+</tr><tr class="even"><td><code><a href="reference/union_test.html">union_test()</a></code></td>
+<td>Reject if any rejects (min p, screening only)</td>
+<td>Closure property</td>
+</tr><tr class="odd"><td><code><a href="reference/complement_test.html">complement_test()</a></code></td>
+<td>
+<code>1 - p</code>: same null, opposite tail</td>
+<td>Higher-order function</td>
 </tr><tr class="even"><td><code><a href="reference/adjust_pval.html">adjust_pval()</a></code></td>
 <td>Multiple testing correction</td>
 <td>Higher-order function</td>
 </tr><tr class="odd"><td><code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code></td>
 <td>CI from test</td>
 <td>Duality</td>
+</tr><tr class="even"><td><code><a href="reference/invert_test.html">invert_test()</a></code></td>
+<td>Confidence set from any test, by grid search</td>
+<td>Duality</td>
 </tr></tbody></table></div>
+<div class="section level3">
+<h3 id="statistical-claims-to-keep-straight">Statistical claims to keep straight<a class="anchor" aria-label="anchor" href="#statistical-claims-to-keep-straight"></a></h3>
+<ul><li>The combinators form a De Morgan algebra, not a Boolean algebra. Excluded middle fails: at <code>p = 0.5</code> neither a test nor its complement rejects.</li>
+<li>
+<code><a href="reference/complement_test.html">complement_test()</a></code> is not an equivalence test. Equivalence needs two one-sided tests: <code><a href="reference/intersection_test.html">intersection_test()</a></code> of one-sided <code><a href="reference/z_test.html">z_test()</a></code>s. <code><a href="reference/wald_test.html">wald_test()</a></code> is two-sided, so it is wrong for this.</li>
+<li>
+<code><a href="reference/union_test.html">union_test()</a></code> does not control the error rate without <code><a href="reference/adjust_pval.html">adjust_pval()</a></code>.</li>
+<li>
+<code><a href="reference/lower.html">lower()</a></code> and <code><a href="reference/upper.html">upper()</a></code> return grid values. <code><a href="reference/invert_test.html">invert_test()</a></code> warns when the set reaches the edge of the grid.</li>
+</ul></div>
 <div class="section level3">
 <h3 id="extension-pattern">Extension Pattern<a class="anchor" aria-label="anchor" href="#extension-pattern"></a></h3>
 <p>To add a new hypothesis test:</p>
@@ -159,11 +190,13 @@
 <div class="section level2">
 <h2 id="key-files">Key Files<a class="anchor" aria-label="anchor" href="#key-files"></a></h2>
 <ul><li>
-<code>R/hypothesize.R</code> — All package code (~700 lines)</li>
+<code>R/hypothesize.R</code>: all package code</li>
 <li>
-<code>tests/testthat/test-hypothesis-tests.R</code> — 83 tests</li>
+<code>tests/testthat/test-hypothesis-tests.R</code>: all tests</li>
 <li>
-<code>vignettes/introduction.Rmd</code> — Pedagogical vignette</li>
+<code>vignettes/introduction.Rmd</code>: tutorial</li>
+<li>
+<code>vignettes/boolean-algebra.Rmd</code>: AND, OR and complement, equivalence, test inversion</li>
 </ul></div>
 <div class="section level2">
 <h2 id="package-dependencies">Package Dependencies<a class="anchor" aria-label="anchor" href="#package-dependencies"></a></h2>

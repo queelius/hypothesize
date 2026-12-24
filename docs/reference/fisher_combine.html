@@ -18,7 +18,7 @@ omnibus test using Fisher's method."><!-- mathjax --><script src="https://cdnjs.
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">hypothesize</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.11.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.0.1</span>
       </span>
     </div>
 
@@ -33,7 +33,7 @@ omnibus test using Fisher's method."><!-- mathjax --><script src="https://cdnjs.
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/boolean-algebra.html">Boolean Algebra of Hypothesis Tests</a>
+      <a href="../articles/boolean-algebra.html">Combining Tests with AND, OR and NOT</a>
     </li>
     <li>
       <a href="../articles/introduction.html">Introduction to hypothesize</a>
@@ -76,8 +76,8 @@ omnibus test using Fisher's method.</p>
 
 
 <dl><dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p><code>hypothesis_test</code> objects to combine, or numeric p-values.
-All tests must be independent.</p></dd>
+<dd><p><code>hypothesis_test</code> objects to combine, or numeric p-values in
+\([0, 1]\). All tests must be independent.</p></dd>
 
 </dl></div>
     <div id="value">
@@ -139,6 +139,16 @@ are violated.</p>
 of combining hypothesis tests produces another hypothesis test. The result
 can be further combined, adjusted, or analyzed using the same generic
 methods (<code><a href="pval.html">pval()</a></code>, <code><a href="test_stat.html">test_stat()</a></code>, <code><a href="is_significant_at.html">is_significant_at()</a></code>, etc.).</p>
+    </div>
+    <div id="p-values-of-zero">
+    <h2>P-values of Zero</h2>
+
+
+<p>A test can be so significant that its p-value is smaller than the smallest
+number R can store, and is then exactly 0. The combined statistic is <code>Inf</code>
+and the combined p-value is 0. A resampling test should not report 0: use
+\((b + 1) / (B + 1)\), where \(b\) of the \(B\) resamples are at least
+as extreme as the data.</p>
     </div>
     <div id="see-also">
     <h2>See also</h2>

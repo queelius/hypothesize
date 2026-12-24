@@ -18,7 +18,7 @@ of null values that are not rejected at level \(\alpha\)."><!-- mathjax --><scri
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">hypothesize</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.11.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.0.1</span>
       </span>
     </div>
 
@@ -33,7 +33,7 @@ of null values that are not rejected at level \(\alpha\)."><!-- mathjax --><scri
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/boolean-algebra.html">Boolean Algebra of Hypothesis Tests</a>
+      <a href="../articles/boolean-algebra.html">Combining Tests with AND, OR and NOT</a>
     </li>
     <li>
       <a href="../articles/introduction.html">Introduction to hypothesize</a>
@@ -115,11 +115,29 @@ confidence set contains exactly those parameter values \(\theta_0\)
 for which the test of \(H_0: \theta = \theta_0\) would not reject at
 level \(\alpha\). This function makes that duality operational.</p>
 <p><code>invert_test</code> is the most general confidence set constructor in the
-package. Any test –including user-defined tests –can be inverted. The
+package. Any test, including a user-defined one, can be inverted. The
 specialized <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> methods for <code>wald_test</code> and <code>z_test</code> give exact
 analytical intervals; <code>invert_test</code> gives numerical intervals for
 arbitrary tests at the cost of a grid search.</p>
     </div>
+    <div id="choosing-the-grid">
+    <h2>Choosing the Grid</h2>
+
+
+<p>Only the grid values are tested, so the result is only as good as the grid.</p>
+<ul><li><p><strong>Too narrow.</strong> If the lowest or highest grid value is not rejected,
+the confidence set may extend beyond the grid, and <code><a href="lower.html">lower()</a></code> or <code><a href="upper.html">upper()</a></code>
+returns the edge of the grid instead of a confidence limit.
+<code>invert_test()</code> warns when this happens. Widen the grid, unless it already
+ends where the parameter space ends. For a one-sided test one limit is
+infinite, so the warning always appears.</p></li>
+<li><p><strong>Too coarse.</strong> If every grid value is rejected, the set may still lie
+between two grid values. Use a step much smaller than the standard error.
+Otherwise each limit is accurate to one grid step.</p></li>
+<li><p><strong>Sets with gaps.</strong> The confidence set need not be an interval.
+<code><a href="lower.html">lower()</a></code> and <code><a href="upper.html">upper()</a></code> are its smallest and largest values, and values
+between them can be rejected. Printing the set lists its separate pieces.</p></li>
+</ul></div>
     <div id="higher-order-function-sicp-principle-">
     <h2>Higher-Order Function (SICP Principle)</h2>
 
@@ -159,7 +177,7 @@ abstraction: because all tests implement the same interface (<code><a href="pval
 <span class="r-out co"><span class="r-pr">#&gt;</span>     lower     upper </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.9320288 4.0679712 </span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Invert ANY user-defined test --no special support needed</span></span></span>
+<span class="r-in"><span><span class="co"># Invert ANY user-defined test, no special support needed</span></span></span>
 <span class="r-in"><span><span class="va">my_test</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="va">stat</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="fl">5.0</span> <span class="op">-</span> <span class="va">theta</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op">/</span> <span class="fl">2</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="hypothesis_test.html">hypothesis_test</a></span><span class="op">(</span>stat <span class="op">=</span> <span class="va">stat</span>,</span></span>

@@ -18,7 +18,7 @@ component tests reject."><!-- mathjax --><script src="https://cdnjs.cloudflare.c
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">hypothesize</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.11.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.0.1</span>
       </span>
     </div>
 
@@ -33,7 +33,7 @@ component tests reject."><!-- mathjax --><script src="https://cdnjs.cloudflare.c
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/boolean-algebra.html">Boolean Algebra of Hypothesis Tests</a>
+      <a href="../articles/boolean-algebra.html">Combining Tests with AND, OR and NOT</a>
     </li>
     <li>
       <a href="../articles/introduction.html">Introduction to hypothesize</a>
@@ -87,26 +87,29 @@ aggregation). Metadata fields: <code>n_tests</code> and <code>component_pvals</c
     </div>
     <div id="details">
     <h2>Details</h2>
-    <p>The p-value is \(\max(p_1, \ldots, p_k)\) –the intersection rejects
+    <p>The p-value is \(\max(p_1, \ldots, p_k)\). The intersection rejects
 at level \(\alpha\) if and only if every component p-value is below
 \(\alpha\).</p>
-<p>This is the intersection-union test (IUT; Berger, 1982). No multiplicity
-correction is needed –the max is inherently conservative.</p>
+<p>This is the intersection-union test (IUT; Berger, 1982). The null hypothesis
+is that at least one component null is true. No multiplicity correction is
+needed, and the components need not be independent.</p>
     </div>
-    <div id="use-case-bioequivalence">
-    <h2>Use Case — Bioequivalence</h2>
-
-
-<p>Bioequivalence requires showing a drug's effect is both "not too low"
-AND "not too high". This is naturally an intersection test.</p>
+    <div id="use-case">
+    <h2>Use Case</h2>
+    <p>Bioequivalence:
+Bioequivalence requires showing that a drug's effect is both above a lower
+limit AND below an upper limit. This is an intersection of two
+<strong>one-sided</strong> tests, known as TOST. Do not use two-sided tests such as
+<code><a href="wald_test.html">wald_test()</a></code> here. They also reject when the effect is far outside the
+limits, so their intersection can declare very different drugs equivalent.</p>
     </div>
-    <div id="boolean-algebra">
-    <h2>Boolean Algebra</h2>
+    <div id="relation-to-the-other-operations">
+    <h2>Relation to the Other Operations</h2>
 
 
-<p>Together with <code><a href="complement_test.html">complement_test()</a></code> (NOT) and <code><a href="union_test.html">union_test()</a></code> (OR), this
-forms a complete Boolean algebra. De Morgan's law holds by construction:
-<code>union_test(a, b) = complement_test(intersection_test(complement_test(a), complement_test(b)))</code></p>
+<p>With <code><a href="complement_test.html">complement_test()</a></code> and <code><a href="union_test.html">union_test()</a></code>, De Morgan's laws hold for the
+p-values. The three operations do not form a Boolean algebra. See
+<code><a href="union_test.html">union_test()</a></code>.</p>
     </div>
     <div id="see-also">
     <h2>See also</h2>
@@ -130,6 +133,19 @@ forms a complete Boolean algebra. De Morgan's law holds by construction:
 <span class="r-out co"><span class="r-pr">#&gt;</span> P-value: 0.8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Degrees of freedom: NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Significant at 5% level: FALSE</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Bioequivalence by two one-sided tests: is the effect in (0.8, 1.25)?</span></span></span>
+<span class="r-in"><span><span class="co"># An estimate with a known standard error is a sample of size one.</span></span></span>
+<span class="r-in"><span><span class="va">tost</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">estimate</span>, <span class="va">se</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="fu">intersection_test</span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="z_test.html">z_test</a></span><span class="op">(</span><span class="va">estimate</span>, mu0 <span class="op">=</span> <span class="fl">0.80</span>, sigma <span class="op">=</span> <span class="va">se</span>, alternative <span class="op">=</span> <span class="st">"greater"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    <span class="fu"><a href="z_test.html">z_test</a></span><span class="op">(</span><span class="va">estimate</span>, mu0 <span class="op">=</span> <span class="fl">1.25</span>, sigma <span class="op">=</span> <span class="va">se</span>, alternative <span class="op">=</span> <span class="st">"less"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="pval.html">pval</a></span><span class="op">(</span><span class="fu">tost</span><span class="op">(</span><span class="fl">1.05</span>, se <span class="op">=</span> <span class="fl">0.08</span><span class="op">)</span><span class="op">)</span>  <span class="co"># small: evidence of equivalence</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.006209665</span>
+<span class="r-in"><span><span class="fu"><a href="pval.html">pval</a></span><span class="op">(</span><span class="fu">tost</span><span class="op">(</span><span class="fl">1.50</span>, se <span class="op">=</span> <span class="fl">0.08</span><span class="op">)</span><span class="op">)</span>  <span class="co"># near 1: no evidence of equivalence</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.999111</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

@@ -18,7 +18,7 @@ tests, returning adjusted test object(s)."><!-- mathjax --><script src="https://
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">hypothesize</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.11.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.0.1</span>
       </span>
     </div>
 
@@ -33,7 +33,7 @@ tests, returning adjusted test object(s)."><!-- mathjax --><script src="https://
     <span class="caret"></span>
   </a>
   <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/boolean-algebra.html">Boolean Algebra of Hypothesis Tests</a>
+      <a href="../articles/boolean-algebra.html">Combining Tests with AND, OR and NOT</a>
     </li>
     <li>
       <a href="../articles/introduction.html">Introduction to hypothesize</a>
@@ -122,7 +122,8 @@ adjust p-values to control error rates across the family of tests.</p>
 <p>This function demonstrates the <strong>higher-order function</strong> pattern: it takes
 a hypothesis test as input and returns a transformed hypothesis test as
 output. The adjusted test retains all original properties but with a
-corrected p-value.</p>
+corrected p-value. In particular <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> still gives the interval of the
+original, unadjusted test.</p>
     </div>
     <div id="available-methods">
     <h2>Available Methods</h2>
