@@ -404,6 +404,12 @@ quad_form_inv <- function(x, V, what) {
   d <- sqrt(pmax(diag(V), 0))
   scale <- outer(d, d)
   C <- V / scale
+  # chol() reads only the upper triangle, so check the lower one here. The two
+  # differ by rounding when V comes from solve(): by less than 1e-5 for a scaled
+  # matrix with condition number 1e12.
+  if (isTRUE(max(abs(C - t(C))) > 1e-4)) {
+    stop("'", what, "' must be a symmetric matrix", call. = FALSE)
+  }
   inv <- tryCatch({
     chol(C)           # fails unless C is positive definite; solve() would not
     solve(C) / scale  # fails when C is singular up to rounding
@@ -455,7 +461,8 @@ quad_form_inv <- function(x, V, what) {
 #' @param se Numeric. Standard error of the estimate for the univariate case.
 #'   Mutually exclusive with `vcov`.
 #' @param vcov Numeric matrix. Variance-covariance matrix for the multivariate
-#'   case. Must be positive definite. Mutually exclusive with `se`.
+#'   case. Must be symmetric and positive definite. Mutually exclusive with
+#'   `se`.
 #' @param null_value Numeric. The hypothesized value \eqn{\theta_0} under the
 #'   null hypothesis. Default is 0. A scalar for the univariate case or a
 #'   vector of the same length as `estimate` for the multivariate case.
@@ -574,8 +581,8 @@ wald_test <- function(estimate, se = NULL, vcov = NULL, null_value = 0) {
 #'   \eqn{U(\theta_0) = \partial \ell / \partial \theta} evaluated at the
 #'   null value.
 #' @param fisher_info Numeric scalar or matrix. The Fisher information
-#'   \eqn{I(\theta_0)} evaluated at the null value. A matrix must be positive
-#'   definite.
+#'   \eqn{I(\theta_0)} evaluated at the null value. A matrix must be symmetric
+#'   and positive definite.
 #' @param null_value Optional. The null hypothesis value, stored for
 #'   reference but not used in computation.
 #'

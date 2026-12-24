@@ -12,8 +12,8 @@ score_test(score, fisher_info, null_value = NULL)
 null value.}
 
 \item{fisher_info}{Numeric scalar or matrix. The Fisher information
-\eqn{I(\theta_0)} evaluated at the null value. A matrix must be positive
-definite.}
+\eqn{I(\theta_0)} evaluated at the null value. A matrix must be symmetric
+and positive definite.}
 
 \item{null_value}{Optional. The null hypothesis value, stored for
 reference but not used in computation.}

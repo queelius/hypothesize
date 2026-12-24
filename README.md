@@ -29,6 +29,8 @@ devtools::install_github("queelius/hypothesize")
 Every hypothesis test implements the same generic methods:
 
 ``` r
+library(hypothesize)
+
 # Create a Wald test
 w <- wald_test(estimate = 2.5, se = 0.8, null_value = 0)
 

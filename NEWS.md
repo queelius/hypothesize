@@ -1,4 +1,4 @@
-# hypothesize (development version)
+# hypothesize 1.0.1
 
 ## Corrections: please check past results
 
@@ -34,6 +34,10 @@
 * `wald_test()` and `score_test()` no longer call a positive-definite matrix
   singular because its parameters have very different scales, such as a failure
   rate next to a shape parameter.
+* `wald_test()` and `score_test()` now reject a matrix that is not symmetric.
+  Before, the lower triangle was not checked, so a mistake in building the matrix
+  gave a statistic without a warning. Differences from rounding are still
+  accepted.
 * `fisher_combine()` accepts a p-value of 0, which very significant tests
   produce by underflow. It used to stop with an error.
 * The documentation of `confint()` and `adjust_pval()` now says that the interval

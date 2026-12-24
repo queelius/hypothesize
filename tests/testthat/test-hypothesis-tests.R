@@ -889,6 +889,18 @@ test_that("multivariate tests reject an indefinite matrix", {
   }
 })
 
+test_that("multivariate tests reject a matrix that is not symmetric", {
+  M <- matrix(c(1, 0.5, -0.5, 1), 2, 2)
+  expect_error(wald_test(estimate = c(1, 2), vcov = M))
+  expect_error(score_test(score = c(1, 2), fisher_info = M))
+
+  # solve() on a poorly conditioned information matrix leaves differences like
+  # this one, which must not be rejected
+  V <- matrix(c(1, 0.5 + 1e-7, 0.5, 1), 2, 2)
+  expect_equal(test_stat(wald_test(estimate = c(1, 2), vcov = V)), 4,
+               tolerance = 1e-6)
+})
+
 test_that("multivariate tests do not depend on the units of the parameters", {
   # A failure rate near 1e-9 per hour next to a shape near 1. Each z-score is 2.
   se <- c(1e-10, 0.1)
