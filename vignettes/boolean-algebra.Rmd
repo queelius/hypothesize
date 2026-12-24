@@ -1,8 +1,8 @@
 ---
-title: "Boolean Algebra of Hypothesis Tests"
+title: "Combining Tests with AND, OR and NOT"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Boolean Algebra of Hypothesis Tests}
+  %\VignetteIndexEntry{Combining Tests with AND, OR and NOT}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -20,15 +20,18 @@ library(hypothesize)
 
 ## The Idea
 
-What if hypothesis tests formed an algebra?
+Can hypothesis tests be combined like logical statements?
 
 In SICP terms, we want three things: **primitive expressions** (the tests
 themselves), **means of combination** (ways to build compound tests from
 simpler ones), and **means of abstraction** (ways to transform and
-generalize tests). The `hypothesize` package provides all three, and in
-v0.11.0, the combinators form a genuine Boolean algebra.
+generalize tests). The `hypothesize` package provides all three.
 
-This vignette develops the algebra from first principles.
+This vignette covers what the combinators do, which of their results are valid
+tests, and where the analogy with logic breaks down. Earlier versions of this
+page said that the combinators form a Boolean algebra and that a complemented
+test is an equivalence test. Neither is true. The sections below give the
+correct statements.
 
 ## The Trinity: Three Ways to Test a Hypothesis
 
@@ -72,37 +75,54 @@ data.frame(
 ```
 
 The three tests agree asymptotically but can diverge in finite samples.
-This is expected and well-understood — the choice between them depends
+This is expected and well understood. The choice between them depends
 on what information is available, not which gives the "right" answer.
 
-## Boolean Algebra: AND, OR, NOT
+## AND, OR and NOT
 
-The heart of v0.11.0 is a Boolean algebra over hypothesis tests. Just as
-propositional logic has AND, OR, and NOT, we can combine tests with the
-same operations.
+Propositional logic has AND, OR and NOT. The package has an operation on
+p-values that resembles each one:
 
-### NOT: The Complement
+| Operation | P-value | Rejects at level $\alpha$ when |
+|-----------|---------|-------------------------------|
+| `intersection_test()` | $\max(p_1, \ldots, p_k)$ | every component rejects |
+| `union_test()` | $\min(p_1, \ldots, p_k)$ | any component rejects |
+| `complement_test()` | $1 - p$ | $p > 1 - \alpha$ |
 
-The complement of a test rejects when the original *fails* to reject:
+The first two behave like AND and OR on the decision to reject. The third is
+not a logical NOT.
+
+### The Complement
+
+The complement replaces $p$ by $1 - p$:
 
 ```{r}
 # A significant Wald test
 w <- wald_test(estimate = 3.0, se = 1.0)
-pval(w)                    # small — rejects H0
+pval(w)
 
 # Its complement
 cw <- complement_test(w)
-pval(cw)                   # large — fails to reject
+pval(cw)
 ```
 
-The algebra is clean: double complement is identity.
+The complement tests the *same* null hypothesis, but looks in the opposite tail.
+For a one-sided test, it is the one-sided test in the other direction:
 
 ```{r}
-pval(complement_test(complement_test(w)))
-pval(w)
+x <- c(0.2, 1.4, 0.9)
+greater <- z_test(x, mu0 = 0.3, sigma = 1, alternative = "greater")
+less <- z_test(x, mu0 = 0.3, sigma = 1, alternative = "less")
+c(complement = pval(complement_test(greater)), less = pval(less))
 ```
 
-And the class hierarchy is preserved — a complemented Wald test is
+Taking the complement twice returns the original p-value, up to rounding:
+
+```{r}
+all.equal(pval(complement_test(complement_test(w))), pval(w))
+```
+
+The class hierarchy is preserved. A complemented Wald test is
 simultaneously a `complemented_test`, a `wald_test`, and a
 `hypothesis_test`:
 
@@ -110,11 +130,27 @@ simultaneously a `complemented_test`, a `wald_test`, and a
 class(cw)
 ```
 
-**Connection to equivalence testing.** If a Wald test asks "is the
-parameter different from the null?", its complement asks "is the parameter
-*close to* the null?" This is exactly the logic of equivalence testing.
-In bioequivalence studies, you don't want to show a drug is *different* —
-you want to show it's *the same* (within tolerance).
+**It does not reject whenever the original fails to reject.** When $p = 0.5$,
+neither the test nor its complement rejects:
+
+```{r}
+undecided <- hypothesis_test(stat = 0.45, p.value = 0.5, dof = 1)
+c(test = is_significant_at(undecided, 0.05),
+  complement = is_significant_at(complement_test(undecided), 0.05))
+```
+
+**It is not an equivalence test.** A small $1 - p$ does not show that the
+parameter is close to the null value. This study tells us almost nothing, yet
+its complement is significant:
+
+```{r}
+vague <- wald_test(estimate = 0.01, se = 1, null_value = 0)
+pval(complement_test(vague))
+confint(vague)
+```
+
+To show that a parameter lies within given limits, use the intersection of two
+one-sided tests, described next.
 
 ### AND: The Intersection
 
@@ -130,46 +166,56 @@ intersection_test(0.01, 0.80)
 is_significant_at(intersection_test(0.01, 0.80), 0.05)
 ```
 
-The p-value is simply $\max(p_1, \ldots, p_k)$ — the intersection rejects
+The p-value is $\max(p_1, \ldots, p_k)$. The intersection rejects
 at level $\alpha$ if and only if every component rejects, which happens if
 and only if the largest p-value is below $\alpha$.
 
-This is the intersection-union test (IUT; Berger, 1982). No multiplicity
-correction is needed — the max operation is inherently conservative.
+This is the intersection-union test (IUT; Berger, 1982). Its null hypothesis is
+that at least one component null is true. No multiplicity correction is needed.
 
-**Use case: bioequivalence.** Bioequivalence requires showing a drug's
-effect is both "not too low" AND "not too high":
+**Use case: bioequivalence.** Bioequivalence requires showing that a drug's
+effect is both above a lower limit AND below an upper limit. Each part is a
+**one-sided** test, and their intersection is known as TOST (two one-sided
+tests). An estimate with a known standard error can be treated as a sample of
+size one, so `z_test()` gives the one-sided tests:
 
 ```{r}
-# Drug effect estimate: 1.05, with SE = 0.08
 # Must show: effect > 0.8 AND effect < 1.25
-t_lower <- wald_test(estimate = 1.05, se = 0.08, null_value = 0.8)
-t_upper <- wald_test(estimate = 1.05, se = 0.08, null_value = 1.25)
-
-bioequiv <- intersection_test(t_lower, t_upper)
-is_significant_at(bioequiv, 0.05)
-```
-
-### OR: The Union (via De Morgan)
-
-The union test rejects when *any* component test rejects. But here's the
-beautiful part: we don't implement it directly. Instead, we *define* it
-through De Morgan's law:
-
-$$\text{OR}(t_1, \ldots, t_k) = \text{NOT}(\text{AND}(\text{NOT}(t_1), \ldots, \text{NOT}(t_k)))$$
-
-The implementation IS the theorem:
-
-```{r, eval=FALSE}
-# This is (essentially) the actual source code of union_test:
-union_test <- function(...) {
-  complement_test(
-    do.call(intersection_test, lapply(tests, complement_test))
+tost <- function(estimate, se) {
+  intersection_test(
+    z_test(estimate, mu0 = 0.80, sigma = se, alternative = "greater"),
+    z_test(estimate, mu0 = 1.25, sigma = se, alternative = "less")
   )
 }
+
+pval(tost(1.05, se = 0.08))   # inside the limits: evidence of equivalence
+pval(tost(1.50, se = 0.08))   # outside the limits: no evidence
 ```
 
-Let's verify De Morgan's law holds:
+Do not use two-sided tests here. `wald_test()` is two-sided, so it also rejects
+when the effect is far outside the limits:
+
+```{r}
+# WRONG: an effect of 1.5 is well above the upper limit of 1.25
+wrong <- intersection_test(
+  wald_test(estimate = 1.50, se = 0.08, null_value = 0.80),
+  wald_test(estimate = 1.50, se = 0.08, null_value = 1.25)
+)
+pval(wrong)
+```
+
+Earlier versions of this page recommended that two-sided recipe. If you used
+it, repeat the analysis with one-sided tests.
+
+### OR: The Union
+
+The union test rejects when *any* component test rejects. Its p-value is
+$\min(p_1, \ldots, p_k)$, which can also be written with De Morgan's law:
+
+$$1 - \max(1-p_1, \ldots, 1-p_k) = \min(p_1, \ldots, p_k)$$
+
+`union_test()` computes the minimum directly, because $1 - p$ loses very small
+p-values to rounding. The two forms agree otherwise:
 
 ```{r}
 # Three p-values
@@ -178,7 +224,7 @@ p1 <- 0.03; p2 <- 0.15; p3 <- 0.07
 # Direct union
 ut <- union_test(p1, p2, p3)
 
-# Manual De Morgan construction
+# De Morgan construction
 tests <- list(
   hypothesis_test(stat = 0, p.value = p1, dof = 1),
   hypothesis_test(stat = 0, p.value = p2, dof = 1),
@@ -188,25 +234,27 @@ dm <- complement_test(
   do.call(intersection_test, lapply(tests, complement_test))
 )
 
-# Identical
 c(union = pval(ut), de_morgan = pval(dm))
 ```
 
-The resulting p-value is $\min(p_1, \ldots, p_k)$. This falls out
-algebraically: complement maps $p \to 1-p$, the intersection takes the
-max, and the outer complement maps back. So:
+**The minimum is not a valid p-value.** With $k$ independent tests and every
+null hypothesis true, the raw union rejects with probability
+$1 - (1 - \alpha)^k$. For five tests at the 5% level that is 23%. Use the raw
+union only as a screening rule. To control the error rate, apply
+`adjust_pval()` to the component tests before combining:
 
-$$1 - \max(1-p_1, \ldots, 1-p_k) = \min(p_1, \ldots, p_k)$$
+```{r}
+t1 <- wald_test(estimate = 0.5, se = 0.3)
+t2 <- wald_test(estimate = 2.1, se = 0.8)
+t3 <- wald_test(estimate = 1.0, se = 0.4)
 
-**A note on multiplicity.** The uncorrected $\min(p)$ is anti-conservative.
-If you need to control the family-wise error rate, apply `adjust_pval()`
-to the component tests before combining. The raw union test is appropriate
-for screening or exploratory analysis where you want to detect *any*
-signal.
+pval(union_test(t1, t2, t3))   # screening only
+pval(do.call(union_test, adjust_pval(list(t1, t2, t3), method = "bonferroni")))
+```
 
-### The Full Algebra
+### Not a Boolean Algebra
 
-The three operations satisfy the axioms of a Boolean algebra:
+These laws hold for the p-values, up to rounding:
 
 | Property | Statement |
 |----------|-----------|
@@ -214,14 +262,31 @@ The three operations satisfy the axioms of a Boolean algebra:
 | De Morgan 1 | `union(a, b) = complement(intersection(complement(a), complement(b)))` |
 | De Morgan 2 | `intersection(a, b) = complement(union(complement(a), complement(b)))` |
 
-And they compose with the rest of the package — intersection and union
-tests are `hypothesis_test` objects, so they work with `fisher_combine()`,
-`adjust_pval()`, `pval()`, and everything else:
+A Boolean algebra needs one more: the law of excluded middle. "`t` or not `t`"
+must always be true, and "`t` and not `t`" always false. That law fails here:
 
 ```{r}
-# Compose: take the union, then combine with another test
-ut <- union_test(0.01, 0.05)
-combined <- fisher_combine(ut, wald_test(estimate = 2, se = 1))
+c(or  = pval(union_test(undecided, complement_test(undecided))),
+  and = pval(intersection_test(undecided, complement_test(undecided))))
+```
+
+In a Boolean algebra the first would always reject and the second never would.
+Here both have p-value 0.5. The minimum, the maximum and $1 - p$ form a
+*De Morgan algebra*, the same one that fuzzy logic uses.
+
+The practical reason is that a test has two outcomes, "reject" and "cannot
+tell", and "cannot tell" is not the negation of "reject".
+
+### Combining Further
+
+Intersection and union tests are `hypothesis_test` objects, so the rest of the
+package accepts them. The result is meaningful only if the p-value going in is
+valid. An intersection is a valid test, so it can be combined with an
+independent test. A raw union is not, so adjust its components first.
+
+```{r}
+both <- intersection_test(0.01, 0.05)
+combined <- fisher_combine(both, wald_test(estimate = 2, se = 1))
 pval(combined)
 ```
 
@@ -232,8 +297,8 @@ intervals: a $(1-\alpha)$ confidence set contains exactly those null values
 that would *not* be rejected at level $\alpha$. The `invert_test()`
 function makes this duality operational.
 
-It takes a test constructor — any function that maps a null value to a
-`hypothesis_test` — and returns the set of non-rejected values:
+It takes a test constructor (any function that maps a null value to a
+`hypothesis_test`) and returns the set of non-rejected values:
 
 ```{r}
 # Invert a Wald test into a confidence interval
@@ -255,13 +320,27 @@ confint(wald_test(estimate = 2.5, se = 0.8))
 c(lower = lower(cs), upper = upper(cs))
 ```
 
+The grid matters. It must extend past both ends of the confidence set, and its
+step must be much smaller than the standard error. `invert_test()` warns when the
+set reaches the edge of the grid, because `lower()` or `upper()` may then be the
+edge of the grid and not a confidence limit:
+
+```{r}
+# The interval is (0.93, 4.07), but this grid stops at 1 and 3
+too_narrow <- invert_test(
+  test_fn = function(theta) wald_test(estimate = 2.5, se = 0.8, null_value = theta),
+  grid = seq(1, 3, by = 0.01)
+)
+c(lower = lower(too_narrow), upper = upper(too_narrow))
+```
+
 The power of `invert_test()` is generality. The analytical `confint()`
 methods only work for specific test types (Wald, z-test). But `invert_test()`
-works with *any* test — including user-defined ones:
+works with *any* test, including user-defined ones:
 
 ```{r}
 # A custom test: reject if |observation - theta| > 2
-# (This has no analytical CI, but invert_test handles it)
+# (There is no confint() method for it, but invert_test handles it)
 my_test <- function(theta) {
   obs <- 5.0
   hypothesis_test(
@@ -283,8 +362,8 @@ gets confidence sets for free.
 
 ## Multivariate Tests
 
-Both `wald_test()` and `score_test()` are polymorphic — they accept scalar
-or vector inputs and dispatch accordingly.
+Both `wald_test()` and `score_test()` accept scalar or vector inputs and
+dispatch accordingly.
 
 The multivariate Wald test uses the quadratic form:
 
@@ -315,13 +394,13 @@ w2 <- wald_test(estimate = 3.0, se = se2)
 c(joint = test_stat(w_multi), sum = test_stat(w1) + test_stat(w2))
 ```
 
-This decomposition breaks down when parameters are correlated — that's
-when you need the full `vcov` matrix. The off-diagonal entries capture the
+This decomposition breaks down when parameters are correlated. Then
+you need the full `vcov` matrix. The off-diagonal entries capture the
 dependence structure that individual standard errors miss.
 
-## The Design as an Algebra
+## The Design in Layers
 
-Stepping back, the package implements a small algebra with clear structure:
+Stepping back, the package has a small, layered structure:
 
 ```
 Primitives:     z_test, wald_test, lrt, score_test
@@ -340,7 +419,7 @@ Each layer corresponds to an SICP principle:
 | Transformers | Means of abstraction | Transform tests into new tests |
 | Duality | Power of the abstraction barrier | Any test becomes a confidence set |
 
-The package has 18 exported functions. That's deliberately small. The goal
-is not to provide every test, but to provide the algebraic primitives from
-which users can compose arbitrary test logic. A well-chosen basis is more
-powerful than an exhaustive catalog.
+The package is deliberately small. The goal is not to provide every test, but
+to provide primitives that users can combine. A combination is only as sound as
+its parts: check that each input is a valid p-value for the question you are
+asking.

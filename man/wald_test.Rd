@@ -14,7 +14,8 @@ A scalar for the univariate case or a vector for the multivariate case.}
 Mutually exclusive with \code{vcov}.}
 
 \item{vcov}{Numeric matrix. Variance-covariance matrix for the multivariate
-case. Mutually exclusive with \code{se}.}
+case. Must be symmetric and positive definite. Mutually exclusive with
+\code{se}.}
 
 \item{null_value}{Numeric. The hypothesized value \eqn{\theta_0} under the
 null hypothesis. Default is 0. A scalar for the univariate case or a

@@ -2,7 +2,7 @@
 % Please edit documentation in R/hypothesize.R
 \name{complement_test}
 \alias{complement_test}
-\title{Complement a Hypothesis Test (NOT)}
+\title{Complement a Hypothesis Test}
 \usage{
 complement_test(test)
 }
@@ -18,31 +18,47 @@ to the class vector. The original class hierarchy is preserved.
 }
 }
 \description{
-Negates a hypothesis test by transforming its p-value: \eqn{p \to 1 - p}.
-The complement test rejects when the original test fails to reject.
+Replaces the p-value of a test by \eqn{1 - p}. The result is the test that
+looks in the opposite tail of the same null distribution.
 }
 \details{
-The complement is the NOT operation in the Boolean algebra of hypothesis
-tests. Together with \code{\link[=intersection_test]{intersection_test()}} (AND) and \code{\link[=union_test]{union_test()}} (OR),
-it forms a complete algebra where De Morgan's laws hold by construction.
-}
-\section{Connection to Equivalence Testing}{
+If the null hypothesis is true and \eqn{p} is uniform on \eqn{(0, 1)}, then
+so is \eqn{1 - p}. The complement is therefore a test of the \strong{same} null
+hypothesis, against the opposite kind of departure:
 
-If the original test checks "is \eqn{\theta} different from
-\eqn{\theta_0}?" (rejecting when the difference is large), the
-complement checks "is \eqn{\theta} close to \eqn{\theta_0}?"
-(rejecting when the difference is small). This connects to the
-Two One-Sided Tests (TOST) procedure used in bioequivalence studies.
+\itemize{
+\item For a one-sided test it is the one-sided test in the other
+direction. The complement of \code{z_test(..., alternative = "greater")} has
+the p-value of \code{z_test(..., alternative = "less")}.
+\item For a two-sided test it is small when the estimate is closer to the
+null value than chance alone would usually put it.
+}
+
+The complement is not a logical NOT. At level \eqn{\alpha} it rejects when
+\eqn{p > 1 - \alpha}, not whenever the original test fails to reject. When
+\eqn{p = 0.5}, neither the test nor its complement rejects.
+}
+\section{Not an Equivalence Test}{
+
+A small \eqn{1 - p} is not evidence that \eqn{\theta} is close to
+\eqn{\theta_0}. With an estimate of 0.01 and a standard error of 1, the
+complement of the Wald test of \eqn{\theta = 0} has p-value 0.008, yet the
+95\% confidence interval runs from -1.95 to 1.97.
+
+To show that \eqn{\theta} lies within given limits, use two one-sided tests
+(TOST), as in the example in \code{\link[=intersection_test]{intersection_test()}}.
 }
 
 \section{Algebraic Properties}{
 
 \itemize{
-\item Double complement is identity:
-\code{complement_test(complement_test(t))} has the same p-value as \code{t}
-\item De Morgan's law:
-\code{union_test(a, b) = complement_test(intersection_test(complement_test(a), complement_test(b)))}
+\item Double complement returns the original p-value:
+\code{complement_test(complement_test(t))}.
+\item De Morgan's law: \code{union_test(a, b)} has the p-value of
+\code{complement_test(intersection_test(complement_test(a), complement_test(b)))}.
 }
+Both hold up to rounding error. Because \eqn{1 - p} is computed in floating
+point, p-values below about \eqn{10^{-16}} are lost.
 }
 
 \examples{
@@ -50,8 +66,13 @@ w <- wald_test(estimate = 3.0, se = 1.0)
 pval(w)                  # small
 pval(complement_test(w)) # large
 
-# Double complement recovers the original
-pval(complement_test(complement_test(w))) == pval(w)
+# Double complement recovers the original, up to rounding
+all.equal(pval(complement_test(complement_test(w))), pval(w))
+
+# The complement of a one-sided test is the test in the other direction
+x <- c(0.2, 1.4, 0.9)
+pval(complement_test(z_test(x, sigma = 1, alternative = "greater")))
+pval(z_test(x, sigma = 1, alternative = "less"))
 
 }
 \seealso{

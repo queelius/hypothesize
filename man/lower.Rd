@@ -18,7 +18,9 @@ lower(x, ...)
 Named numeric scalar with the lower bound.
 }
 \description{
-Extract the lower bound of a confidence set
+Returns the smallest grid value that was not rejected, or \code{NA} if every grid
+value was rejected. See \code{\link[=invert_test]{invert_test()}} for when this is not a confidence
+limit.
 }
 \examples{
 cs <- invert_test(

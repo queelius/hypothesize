@@ -2,7 +2,7 @@
 % Please edit documentation in R/hypothesize.R
 \name{union_test}
 \alias{union_test}
-\title{Union Test (OR via De Morgan's Law)}
+\title{Union Test (OR)}
 \usage{
 union_test(...)
 }
@@ -19,46 +19,39 @@ Combines hypothesis tests using the OR rule: rejects when ANY component
 test rejects.
 }
 \details{
-The union test implements the OR operation in the Boolean algebra of
-hypothesis tests. It is defined via De Morgan's law:
+The p-value field is \eqn{\min(p_1, \ldots, p_k)}, so the union rejects at
+level \eqn{\alpha} if and only if some component does.
 
-\deqn{\text{union}(t_1, \ldots, t_k) =
-  \text{NOT}(\text{AND}(\text{NOT}(t_1), \ldots, \text{NOT}(t_k)))}
+This equals the De Morgan expression
 
-This is not an approximation --- it is the definition. The implementation
-is literally the De Morgan law applied to \code{\link[=complement_test]{complement_test()}} and
-\code{\link[=intersection_test]{intersection_test()}}.
+\deqn{1 - \max(1 - p_1, \ldots, 1 - p_k)}
 
-The resulting p-value is \eqn{\min(p_1, \ldots, p_k)}.
+that is, \code{\link[=complement_test]{complement_test()}} applied to the \code{\link[=intersection_test]{intersection_test()}} of the
+complements. The minimum is computed directly, because \eqn{1 - p} loses
+very small p-values to rounding.
 }
 \section{Multiplicity Warning}{
 
-The uncorrected \eqn{\min(p)} is anti-conservative when testing multiple
-hypotheses. If you need to control the family-wise error rate, apply
-\code{\link[=adjust_pval]{adjust_pval()}} to the component tests before combining, or use
-\code{\link[=fisher_combine]{fisher_combine()}} which pools evidence differently.
+The minimum is \strong{not} a valid p-value for the global null hypothesis that
+every component null is true. With \eqn{k} independent tests and every null
+true, it falls below \eqn{\alpha} with probability
+\eqn{1 - (1 - \alpha)^k}, which is 23\% for five tests at the 5\% level.
 
-The raw union test is appropriate when you genuinely want to reject a
-global null if any sub-hypothesis is false, without multiplicity
-correction --- for example, in screening or exploratory analysis.
+Use the raw union only as a screening rule. To test the global null, combine
+tests adjusted with \code{\link[=adjust_pval]{adjust_pval()}}, or use \code{\link[=fisher_combine]{fisher_combine()}} when the tests
+are independent. For the same reason, do not pass a raw union to
+\code{\link[=fisher_combine]{fisher_combine()}} or \code{\link[=intersection_test]{intersection_test()}} as if it were a p-value.
 }
 
-\section{Boolean Algebra}{
+\section{Not a Boolean Algebra}{
 
-Together with \code{\link[=intersection_test]{intersection_test()}} (AND) and \code{\link[=complement_test]{complement_test()}} (NOT),
-this forms a complete Boolean algebra over hypothesis tests:
-
-\itemize{
-\item AND: \code{\link[=intersection_test]{intersection_test()}} --- reject when all reject
-\item OR: \code{union_test()} --- reject when any rejects
-\item NOT: \code{\link[=complement_test]{complement_test()}} --- reject when original fails to reject
-}
-
-De Morgan's laws hold by construction:
-\itemize{
-\item \code{union(a, b) = NOT(AND(NOT(a), NOT(b)))}
-\item \code{intersection(a, b) = NOT(OR(NOT(a), NOT(b)))}
-}
+On p-values, \code{\link[=intersection_test]{intersection_test()}} is the maximum, \code{union_test()} is the
+minimum and \code{\link[=complement_test]{complement_test()}} is \eqn{1 - p}. De Morgan's laws and double
+complement hold, up to rounding. The law of excluded middle does not. If
+\eqn{p = 0.5}, then the union of a test with its complement has p-value 0.5,
+and so does their intersection. In a Boolean algebra the union would always
+reject and the intersection never would. The structure is a De Morgan
+algebra, the same one that fuzzy logic uses for its AND, OR and NOT.
 }
 
 \examples{
@@ -68,15 +61,17 @@ t2 <- wald_test(estimate = 2.1, se = 0.8)
 t3 <- wald_test(estimate = 1.0, se = 0.4)
 union_test(t1, t2, t3)
 
-# De Morgan's law in action
+# To control the error rate, adjust the tests first
+do.call(union_test, adjust_pval(list(t1, t2, t3), method = "bonferroni"))
+
+# De Morgan's law: these agree up to rounding
 a <- wald_test(estimate = 2.0, se = 1.0)
 b <- wald_test(estimate = 1.5, se = 0.8)
-# These are equivalent:
 pval(union_test(a, b))
 pval(complement_test(intersection_test(complement_test(a), complement_test(b))))
 
 }
 \seealso{
-\code{\link[=intersection_test]{intersection_test()}} for AND, \code{\link[=complement_test]{complement_test()}} for NOT,
-\code{\link[=fisher_combine]{fisher_combine()}} for evidence pooling
+\code{\link[=intersection_test]{intersection_test()}} for AND, \code{\link[=complement_test]{complement_test()}} for
+\eqn{1 - p}, \code{\link[=fisher_combine]{fisher_combine()}} for evidence pooling
 }

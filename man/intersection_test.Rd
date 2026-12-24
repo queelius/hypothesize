@@ -19,30 +19,45 @@ Combines hypothesis tests using the AND rule: rejects only when ALL
 component tests reject.
 }
 \details{
-The p-value is \eqn{\max(p_1, \ldots, p_k)} --the intersection rejects
+The p-value is \eqn{\max(p_1, \ldots, p_k)}. The intersection rejects
 at level \eqn{\alpha} if and only if every component p-value is below
 \eqn{\alpha}.
 
-This is the intersection-union test (IUT; Berger, 1982). No multiplicity
-correction is needed --the max is inherently conservative.
+This is the intersection-union test (IUT; Berger, 1982). The null hypothesis
+is that at least one component null is true. No multiplicity correction is
+needed, and the components need not be independent.
 }
-\section{Use Case --- Bioequivalence}{
-
-Bioequivalence requires showing a drug's effect is both "not too low"
-AND "not too high". This is naturally an intersection test.
+\section{Use Case}{
+ Bioequivalence:
+Bioequivalence requires showing that a drug's effect is both above a lower
+limit AND below an upper limit. This is an intersection of two
+\strong{one-sided} tests, known as TOST. Do not use two-sided tests such as
+\code{\link[=wald_test]{wald_test()}} here. They also reject when the effect is far outside the
+limits, so their intersection can declare very different drugs equivalent.
 }
 
-\section{Boolean Algebra}{
+\section{Relation to the Other Operations}{
 
-Together with \code{\link[=complement_test]{complement_test()}} (NOT) and \code{\link[=union_test]{union_test()}} (OR), this
-forms a complete Boolean algebra. De Morgan's law holds by construction:
-\code{union_test(a, b) = complement_test(intersection_test(complement_test(a), complement_test(b)))}
+With \code{\link[=complement_test]{complement_test()}} and \code{\link[=union_test]{union_test()}}, De Morgan's laws hold for the
+p-values. The three operations do not form a Boolean algebra. See
+\code{\link[=union_test]{union_test()}}.
 }
 
 \examples{
 # All must reject for intersection to reject
 intersection_test(0.01, 0.03, 0.04)  # significant
 intersection_test(0.01, 0.80)         # not significant
+
+# Bioequivalence by two one-sided tests: is the effect in (0.8, 1.25)?
+# An estimate with a known standard error is a sample of size one.
+tost <- function(estimate, se) {
+  intersection_test(
+    z_test(estimate, mu0 = 0.80, sigma = se, alternative = "greater"),
+    z_test(estimate, mu0 = 1.25, sigma = se, alternative = "less")
+  )
+}
+pval(tost(1.05, se = 0.08))  # small: evidence of equivalence
+pval(tost(1.50, se = 0.08))  # near 1: no evidence of equivalence
 
 }
 \seealso{

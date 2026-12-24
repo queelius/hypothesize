@@ -6,7 +6,6 @@ tags:
   - statistical inference
   - composable software
   - multiple testing
-  - Boolean algebra
   - test inversion
 authors:
   - name: Alexander Towell
@@ -31,14 +30,13 @@ Programs* [@abelson1996structure]: data abstraction (tests are opaque objects
 accessed through a uniform interface), the closure property (combining tests
 yields tests), and higher-order functions (transforming a test yields a test).
 
-The package exports 21 functions organized in four layers: primitive test
+The package exports 17 functions organized in four layers: primitive test
 constructors (`z_test()`, `wald_test()`, `lrt()`, `score_test()`), combinators
 that compose tests (`fisher_combine()`, `intersection_test()`, `union_test()`),
 transformers that modify tests (`adjust_pval()`, `complement_test()`), and a
 duality layer that bridges tests and confidence sets (`confint()`,
-`invert_test()`). The Boolean operations form a complete algebra over hypothesis
-tests where De Morgan's laws hold by construction. The package depends only on
-the base R `stats` package [@R2025].
+`invert_test()`). The package depends only on the base R `stats` package
+[@R2025].
 
 # Statement of Need
 
@@ -76,14 +74,13 @@ offer a constructor API for new test types.
 
 `hypothesize` differs from these tools in three ways: (1) it defines a minimal
 S3 class that any package can construct and return, (2) it supports algebraic
-composition through Fisher's method, Boolean operations, and p-value adjustment,
+composition through Fisher's method, AND/OR combination, and p-value adjustment,
 and (3) it has no dependencies beyond base R, making it suitable as an
 infrastructure dependency.
 
 # Software Design
 
-The package is implemented in a single R source file (approximately 1250 lines
-including documentation) and exports 21 functions. The central abstraction is
+The package is implemented in a single R source file. The central abstraction is
 the `hypothesis_test` S3 class, a named list with mandatory fields `stat`,
 `p.value`, and `dof`, plus an extensible `...` mechanism for test-specific
 metadata. Subclasses (`z_test`, `wald_test`, `likelihood_ratio_test`,
@@ -104,24 +101,26 @@ raw numeric log-likelihoods and standard R `logLik` objects (as returned by
 deriving the degrees of freedom automatically from the `df` attributes when
 both inputs are `logLik` objects.
 
-## Boolean Algebra over Hypothesis Tests
+## AND, OR and Complement
 
-The package defines three operations that form a complete Boolean algebra over
-hypothesis tests:
+The package defines three operations on the p-values of hypothesis tests:
 
-- **NOT** (`complement_test()`): negates a test by transforming its p-value as
-  $p \to 1 - p$, connecting to equivalence testing [@wellek2010testing].
 - **AND** (`intersection_test()`): rejects only when all component tests reject,
   using the intersection-union test [@berger1982multiparameter] with p-value
-  $\max(p_1, \ldots, p_k)$.
-- **OR** (`union_test()`): rejects when any component test rejects, with p-value
-  $\min(p_1, \ldots, p_k)$.
+  $\max(p_1, \ldots, p_k)$. With two one-sided components this gives the usual
+  test of equivalence [@wellek2010testing].
+- **OR** (`union_test()`): rejects when any component test rejects, using
+  $\min(p_1, \ldots, p_k)$. This is a screening rule and not a valid p-value for
+  the global null hypothesis unless the components are first adjusted.
+- **Complement** (`complement_test()`): replaces $p$ by $1 - p$, which tests the
+  same null hypothesis in the opposite tail.
 
-De Morgan's laws hold by construction: `union_test(a, b)` is algebraically
-equivalent to `complement_test(intersection_test(complement_test(a),
-complement_test(b)))`. The implementation computes `min(p)` directly rather
-than through the De Morgan chain to avoid floating-point cancellation at
-extreme p-values.
+De Morgan's laws hold for the p-values: `union_test(a, b)` equals
+`complement_test(intersection_test(complement_test(a), complement_test(b)))` up
+to rounding. The implementation computes `min(p)` directly to avoid
+floating-point cancellation at extreme p-values. The operations form a De Morgan
+algebra and not a Boolean algebra, because the law of excluded middle fails: when
+$p = 0.5$, neither a test nor its complement rejects.
 
 ## Test-Confidence Duality
 
@@ -146,10 +145,11 @@ data, non-positive degrees of freedom).
 
 # Research Impact Statement
 
-The `hypothesize` package is used as infrastructure within the author's
-reliability analysis ecosystem, where `maskedcauses` and related packages
-return `hypothesis_test` objects from likelihood ratio tests for masked
-series system model selection. It is also used in pedagogical settings at
+The `hypothesize` package is used within the author's reliability analysis
+ecosystem. The `maskedhaz` package documents its use for likelihood ratio, Wald
+and score tests on fitted masked series system models, and `compositional.mle`
+documents its use for tests on composed maximum likelihood fits. It is also used
+in pedagogical settings at
 Southern Illinois University Edwardsville to teach the algebraic structure
 of hypothesis testing. The package is available on CRAN and through the
 author's r-universe repository (<https://queelius.r-universe.dev>).

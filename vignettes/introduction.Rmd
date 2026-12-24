@@ -267,10 +267,10 @@ hypothesis testing:
 | `z_test()`, `wald_test()`, `lrt()`, `score_test()` | Primitive tests | Building blocks |
 | `pval()`, `test_stat()`, `dof()` | Accessors | Abstraction barrier |
 | `fisher_combine()` | Combine tests | Closure property |
-| `intersection_test()`, `union_test()` | Boolean AND/OR | Closure property |
+| `intersection_test()`, `union_test()` | Reject if all / any reject | Closure property |
 | `adjust_pval()`, `complement_test()` | Transform tests | Higher-order functions |
 | `confint()`, `invert_test()` | Extract CI / confidence set | Duality |
 
 This design makes hypothesis testing composable, extensible, and easy to reason
-about. See `vignette("boolean-algebra")` for the full Boolean algebra of
-hypothesis tests, De Morgan's laws, and the test-confidence duality.
+about. See `vignette("boolean-algebra")` for combining tests with AND, OR and
+NOT, what those operations do and do not mean, and the test-confidence duality.

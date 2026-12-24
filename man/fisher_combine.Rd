@@ -7,8 +7,8 @@
 fisher_combine(...)
 }
 \arguments{
-\item{...}{\code{hypothesis_test} objects to combine, or numeric p-values.
-All tests must be independent.}
+\item{...}{\code{hypothesis_test} objects to combine, or numeric p-values in
+\eqn{[0, 1]}. All tests must be independent.}
 }
 \value{
 A \code{hypothesis_test} object of subclass \code{fisher_combined_test}
@@ -62,6 +62,15 @@ This function exemplifies the closure property from SICP: the operation
 of combining hypothesis tests produces another hypothesis test. The result
 can be further combined, adjusted, or analyzed using the same generic
 methods (\code{pval()}, \code{test_stat()}, \code{is_significant_at()}, etc.).
+}
+
+\section{P-values of Zero}{
+
+A test can be so significant that its p-value is smaller than the smallest
+number R can store, and is then exactly 0. The combined statistic is \code{Inf}
+and the combined p-value is 0. A resampling test should not report 0: use
+\eqn{(b + 1) / (B + 1)}, where \eqn{b} of the \eqn{B} resamples are at least
+as extreme as the data.
 }
 
 \examples{
